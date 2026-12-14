@@ -118,6 +118,13 @@ function startOfWeek(value) {
   return toDateKey(date);
 }
 
+function getWeekOfMonth(value) {
+  const date = fromDateKey(value);
+  const firstDay = new Date(date.getFullYear(), date.getMonth(), 1, 12);
+  const firstWeekOffset = (firstDay.getDay() + 6) % 7;
+  return Math.ceil((date.getDate() + firstWeekOffset) / 7);
+}
+
 function startOfMonth(value) {
   const date = fromDateKey(value);
   return toDateKey(new Date(date.getFullYear(), date.getMonth(), 1, 12));
@@ -216,6 +223,7 @@ function App() {
   const [bottomView, setBottomView] = useState("all");
   const [diaryHistoryOpen, setDiaryHistoryOpen] = useState(false);
   const [data, setData] = useState(loadSavedData);
+  const [backupStatus, setBackupStatus] = useState("");
   const [newTask, setNewTask] = useState("");
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
@@ -252,6 +260,7 @@ function App() {
         setReceiptOpen(false);
         setHistoryOpen(false);
         setCalendarOpen(false);
+        setWeatherOpen(false);
         setRecapOpen(false);
         setMovingTaskId(null);
       }
@@ -359,8 +368,14 @@ function App() {
     day: "numeric",
     weekday: "long",
   }).format(selectedDateObject);
+  const weekStartDate = fromDateKey(weekStart);
+  const weekOfMonth = getWeekOfMonth(weekStart);
+  const weekEndDate = fromDateKey(weekDates[6]);
+  const weekDayRangeLabel = weekStartDate.getMonth() === weekEndDate.getMonth()
+    ? `${weekStartDate.getDate()}일 — ${weekEndDate.getDate()}일`
+    : `${weekStartDate.getMonth() + 1}/${weekStartDate.getDate()}일 — ${weekEndDate.getMonth() + 1}/${weekEndDate.getDate()}일`;
   const startMonth = fromDateKey(weekStart).getMonth() + 1;
-  const endDate = fromDateKey(weekDates[6]);
+  const endDate = weekEndDate;
   const weekLabel = startMonth === endDate.getMonth() + 1
     ? `${startMonth}월 ${fromDateKey(weekStart).getDate()}일 — ${endDate.getDate()}일`
     : `${startMonth}월 ${fromDateKey(weekStart).getDate()}일 — ${endDate.getMonth() + 1}월 ${endDate.getDate()}일`;
@@ -567,6 +582,25 @@ function App() {
     updateEntry({ completed: true });
   }
 
+  function downloadBackup() {
+    const backup = {
+      format: "weeky-diary-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data,
+    };
+    const file = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `weeky-backup-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupStatus("기록 백업 파일을 다운로드했어요.");
+  }
+
   function removeDiaryRecord(date) {
     const recordDate = new Intl.DateTimeFormat("ko-KR", {
       year: "numeric",
@@ -708,7 +742,17 @@ function App() {
 
             <div className="week-controls">
               <button type="button" className="week-arrow" onClick={() => changeWeek(-1)} aria-label="이전 주">‹</button>
-              <span>{weekLabel}</span>
+              <div
+                className="week-period"
+                aria-label={`${weekStartDate.getFullYear()}년 ${weekStartDate.getMonth() + 1}월 ${weekOfMonth}주차 ${weekDayRangeLabel}`}
+              >
+                <span className="week-period-year">{weekStartDate.getFullYear()}년</span>
+                <span className="week-period-month">{weekStartDate.getMonth() + 1}월</span>
+                <span className="week-period-days">
+                  <strong>{weekOfMonth}주차</strong>
+                  <small>{weekDayRangeLabel}</small>
+                </span>
+              </div>
               <button type="button" className="week-arrow" onClick={() => changeWeek(1)} aria-label="다음 주">›</button>
             </div>
 
@@ -1219,6 +1263,10 @@ function App() {
       <footer className="page-footer">
         <span className="footer-mark" aria-hidden="true"><CloverIcon detailColor="#f7f7f2" /></span>
         <p>계획하는 일주일, 기록하는 하루.</p>
+        <button className="backup-button" type="button" onClick={downloadBackup}>
+          <span aria-hidden="true">↓</span> 기록 백업
+        </button>
+        <span className="visually-hidden" role="status" aria-live="polite">{backupStatus}</span>
         <span>작은 일상을 차곡차곡, weeky</span>
       </footer>
 
