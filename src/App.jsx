@@ -219,6 +219,7 @@ function loadSavedData() {
 function App() {
   const today = toDateKey(new Date());
   const [introOpen, setIntroOpen] = useState(true);
+  const [viewMode, setViewMode] = useState("desktop");
   const [selectedDate, setSelectedDate] = useState(today);
   const [bottomView, setBottomView] = useState("all");
   const [diaryHistoryOpen, setDiaryHistoryOpen] = useState(false);
@@ -642,7 +643,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${viewMode === "mobile" ? " mobile-preview" : ""}`}>
       {introOpen && (
         <div className="intro-overlay">
           <section className="intro-dialog" role="dialog" aria-modal="true" aria-label="Weeky 시작 화면">
@@ -663,6 +664,24 @@ function App() {
           <span className="brand-name">weeky<span>diary</span></span>
         </a>
         <div className="topbar-right">
+          <div className="view-switch" role="group" aria-label="화면 보기 방식">
+            <button
+              className={viewMode === "desktop" ? "active" : ""}
+              type="button"
+              aria-pressed={viewMode === "desktop"}
+              onClick={() => setViewMode("desktop")}
+            >
+              원래대로
+            </button>
+            <button
+              className={viewMode === "mobile" ? "active" : ""}
+              type="button"
+              aria-pressed={viewMode === "mobile"}
+              onClick={() => setViewMode("mobile")}
+            >
+              모바일 앱
+            </button>
+          </div>
           <span className="save-status"><span aria-hidden="true" /> 자동 저장</span>
           <button className="calendar-button" type="button" aria-label="달력 열기" onClick={openCalendar}>
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
